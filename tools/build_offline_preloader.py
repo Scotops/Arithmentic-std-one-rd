@@ -101,6 +101,7 @@ def update_html(version: str) -> int:
         updated = re.sub(r"tts-pipeline\.js\?v=[^\"']+", f"tts-pipeline.js?v={version}", updated)
         updated = re.sub(r"media-sync\.js\?v=[^\"']+", f"media-sync.js?v={version}", updated)
         updated = re.sub(r"accessible-reading-order\.js\?v=[^\"']+", f"accessible-reading-order.js?v={version}", updated)
+        updated = re.sub(r"accessibility-shortcuts\.js\?v=[^\"']+", f"accessibility-shortcuts.js?v={version}", updated)
         updated = image_tag.sub(sync_alt, updated)
         if updated != original:
             path.write_text(updated, encoding="utf-8", newline="")

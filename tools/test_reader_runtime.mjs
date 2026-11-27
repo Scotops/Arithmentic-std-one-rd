@@ -228,6 +228,38 @@ assert(await page.locator('.adt-static-drawing-space').count() === 2, 'Printed d
 assert(await page.locator('#content input, #content button:not(.matrix-audio-button), #content textarea, #content select, #content canvas, #content [role="activity"]').count() === 0,
   'Page 131 still contains drawing or answer controls');
 
+// Screenshot correction gate: glossary vocabulary support and keyboard
+// navigation must be directly operable and restore focus when closed.
+await page.goto(`http://127.0.0.1:${port}/pg007_sec001.html`, { waitUntil: 'domcontentloaded' });
+await page.waitForFunction(() => getComputedStyle(document.querySelector('#content')).opacity !== '0');
+await page.getByRole('button', { name: 'Glossary' }).click();
+const glossaryDialog = page.getByRole('dialog', { name: 'Glossary', exact: true });
+await glossaryDialog.waitFor();
+const compareTerm = glossaryDialog.getByRole('button').filter({ hasText: /compare/i }).first();
+assert(await compareTerm.count() === 1, 'The page glossary does not expose the matched term compare');
+await compareTerm.click();
+await page.getByRole('dialog', { name: 'Glossary: compare', exact: true }).waitFor();
+assert(await page.getByText('to look at two or more things to see how they are alike or different', { exact: true }).count() === 1,
+  'The compare glossary link did not open its exact definition');
+await page.keyboard.press('Escape');
+await page.waitForFunction(() => document.activeElement?.matches(
+  'button[data-dock-trigger][aria-label="Glossary"]'
+), null, { timeout: 2000 });
+assert(await page.locator('button[data-dock-trigger][aria-label="Glossary"]').evaluate((button) => button === document.activeElement),
+  'Closing the glossary did not restore focus to its trigger');
+
+await page.keyboard.press('x');
+await page.getByRole('dialog', { name: 'Contents', exact: true }).waitFor();
+assert(await page.getByRole('dialog', { name: 'Contents', exact: true }).count() === 1,
+  'The X keyboard shortcut did not expose the table of contents');
+await page.keyboard.press('Escape');
+await page.goto(`http://127.0.0.1:${port}/pg014_sec001.html`, { waitUntil: 'domcontentloaded' });
+await page.waitForFunction(() => getComputedStyle(document.querySelector('#content')).opacity !== '0');
+await page.setViewportSize({ width: 390, height: 844 });
+assert(await page.getByText(/15\s*\/\s*134/).count() >= 1,
+  'The current physical page count is not visible on physical page 15 at mobile width');
+await page.setViewportSize({ width: 1280, height: 1600 });
+
 await page.unroute('**/*', blockBulkMedia);
 for (const [href, filename] of [['index.html', 'page_0.mp4'], ['back_cover.html', 'page_133.mp4']]) {
   await page.goto(`http://127.0.0.1:${port}/${href}`, { waitUntil: 'domcontentloaded' });
@@ -329,6 +361,9 @@ const summary = {
   interactiveAnswerControls: 0,
   staticExercisePresentation: 'passed',
   screenshotLayoutCorrections: 'passed',
+  vocabularyAndGlossarySupport: 'passed',
+  keyboardNavigationAccess: 'passed',
+  activityModel: 'source-faithful static exercises; response controls not applicable',
   wordByWordHighlight: 'passed',
   blankOccurrences,
   ownedBlankOccurrences,

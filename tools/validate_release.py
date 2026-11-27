@@ -147,6 +147,10 @@ def main() -> None:
     shared_dash = LOCALE / "audio" / "adt-dash.blank-dash-guy-20260912.mp3"
     if not shared_dash.is_file() or shared_dash.stat().st_size < 500:
         fail("The shared standalone dash narration clip is missing or empty.")
+    if texts.get("pg002_n0008") != "Mikocheni Area":
+        fail("The culturally specific Mikocheni place name changed unexpectedly.")
+    if "pronunciation-and-dash" not in str(audios.get("pg002_n0008", "")):
+        fail("The reviewed Mikocheni pronunciation clip is not mapped.")
 
     static_exercises = 0
     static_answer_spaces = 0
@@ -190,6 +194,7 @@ def main() -> None:
         "glossary_entries": len(glossary),
         "duplicate_glossary_variations": 0,
         "unrelated_glossary_entries": 0,
+        "reviewed_local_pronunciation_overrides": 1,
         "image_occurrences": images,
         "accepted_structural_container_findings": 0,
         "unexpected_issues": 0,
