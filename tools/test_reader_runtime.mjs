@@ -258,6 +258,50 @@ await page.waitForFunction(() => getComputedStyle(document.querySelector('#conte
 await page.setViewportSize({ width: 390, height: 844 });
 assert(await page.getByText(/15\s*\/\s*134/).count() >= 1,
   'The current physical page count is not visible on physical page 15 at mobile width');
+const mobileDock = await page.evaluate(() => {
+  const names = ['Main Menu', 'Previous page', 'Next page', 'Accessibility menu'];
+  const controls = Object.fromEntries(names.map((name) => {
+    const button = document.querySelector(`button[data-dock-trigger][aria-label="${name}"]`);
+    const rect = button?.getBoundingClientRect();
+    return [name, rect ? {
+      left: rect.left,
+      right: rect.right,
+      width: rect.width,
+      visible: getComputedStyle(button).display !== 'none',
+    } : null];
+  }));
+  return {
+    controls,
+    horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+    hiddenDirectTools: ['Glossary', 'Sign language', 'Language'].every((name) => {
+      const button = document.querySelector(`button[data-dock-trigger][aria-label="${name}"]`);
+      return button && getComputedStyle(button).display === 'none';
+    }) && Array.from(document.querySelectorAll('button[data-dock-trigger]'))
+      .filter((button) => /text to speech$/i.test(button.getAttribute('aria-label') || ''))
+      .every((button) => getComputedStyle(button).display === 'none'),
+  };
+});
+assert(!mobileDock.horizontalOverflow, 'The repaired mobile dock causes horizontal page overflow');
+for (const [name, rect] of Object.entries(mobileDock.controls)) {
+  assert(rect?.visible && rect.left >= 0 && rect.right <= 390 && rect.width >= 44,
+    `${name} is not fully visible in the 390-pixel mobile dock: ${JSON.stringify(rect)}`);
+}
+assert(mobileDock.hiddenDirectTools, 'Mobile tool buttons were not consolidated into the Accessibility menu');
+
+const mobileAccessibilityTrigger = page.locator('button[data-dock-trigger][aria-label="Accessibility menu"]');
+await mobileAccessibilityTrigger.click();
+const mobileAccessibilityDialog = page.getByRole('dialog', { name: 'Accessibility menu', exact: true });
+await mobileAccessibilityDialog.waitFor();
+for (const name of ['Glossary', 'Text to speech', 'Sign language', 'Language', 'Settings']) {
+  assert(await mobileAccessibilityDialog.getByRole('button', { name, exact: true }).count() === 1,
+    `The mobile Accessibility menu is missing ${name}`);
+}
+await mobileAccessibilityDialog.getByRole('button', { name: 'Glossary', exact: true }).click();
+await page.getByRole('dialog', { name: 'Glossary', exact: true }).waitFor();
+await page.keyboard.press('Escape');
+await page.waitForFunction(() => document.activeElement?.matches(
+  'button[data-dock-trigger][aria-label="Accessibility menu"]'
+), null, { timeout: 2000 });
 await page.setViewportSize({ width: 1280, height: 1600 });
 
 await page.unroute('**/*', blockBulkMedia);
@@ -363,6 +407,7 @@ const summary = {
   screenshotLayoutCorrections: 'passed',
   vocabularyAndGlossarySupport: 'passed',
   keyboardNavigationAccess: 'passed',
+  mobileAccessibilityDock: 'passed',
   activityModel: 'source-faithful static exercises; response controls not applicable',
   wordByWordHighlight: 'passed',
   blankOccurrences,
