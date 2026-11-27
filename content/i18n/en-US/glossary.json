@@ -127,7 +127,7 @@
   },
   "circle": {
     "word": "circle",
-    "definition": "to draw a round line around something",
+    "definition": "a round, closed shape with no corners",
     "variations": [
       "circle",
       "circles",
@@ -135,15 +135,6 @@
       "circled"
     ],
     "emoji": "⭕✏️"
-  },
-  "circles": {
-    "word": "circles",
-    "definition": "Round shapes that can be shaded or counted.",
-    "variations": [
-      "circle",
-      "circles"
-    ],
-    "emoji": "⭕🔵"
   },
   "closed shape": {
     "word": "closed shape",
@@ -245,17 +236,6 @@
     ],
     "emoji": "🟰"
   },
-  "equals": {
-    "word": "equals",
-    "definition": "A word that shows two amounts or expressions have the same value.",
-    "variations": [
-      "equal",
-      "equals",
-      "equaled",
-      "equaling"
-    ],
-    "emoji": "🟰⚖️"
-  },
   "example": {
     "word": "example",
     "definition": "something that shows how to do a task or understand an idea",
@@ -275,17 +255,6 @@
       "exceeding"
     ],
     "emoji": "⬆️🚫"
-  },
-  "exceeds": {
-    "word": "exceeds",
-    "definition": "is greater than or goes above",
-    "variations": [
-      "exceed",
-      "exceeds",
-      "exceeded",
-      "exceeding"
-    ],
-    "emoji": "⬆️📈"
   },
   "exercise": {
     "word": "exercise",
@@ -371,15 +340,6 @@
       "horizontally"
     ],
     "emoji": "↔️📄"
-  },
-  "horizontally": {
-    "word": "horizontally",
-    "definition": "in a side-to-side way, with numbers written across",
-    "variations": [
-      "horizontal",
-      "horizontally"
-    ],
-    "emoji": "↔️📏"
   },
   "ICT": {
     "word": "ICT",
@@ -659,18 +619,6 @@
     ],
     "emoji": "👀✅"
   },
-  "recognising": {
-    "word": "recognising",
-    "definition": "knowing or identifying something when you see it",
-    "variations": [
-      "recognise",
-      "recognises",
-      "recognising",
-      "recognised",
-      "recognition"
-    ],
-    "emoji": "👀✅"
-  },
   "rectangle": {
     "word": "rectangle",
     "definition": "a plane figure with four sides and four corners; opposite sides are equal",
@@ -711,17 +659,6 @@
     ],
     "emoji": "➖📦"
   },
-  "remained": {
-    "word": "remained",
-    "definition": "was left after some were taken away, used, sold, or broken",
-    "variations": [
-      "remain",
-      "remains",
-      "remained",
-      "remaining"
-    ],
-    "emoji": "🧺➡️"
-  },
   "represent": {
     "word": "represent",
     "definition": "To represent means to show something in another way, such as with pictures or numbers.",
@@ -729,21 +666,10 @@
       "represent",
       "represents",
       "representing",
-      "represented"
-    ],
-    "emoji": "🖼️🔢"
-  },
-  "representing": {
-    "word": "representing",
-    "definition": "standing for or showing something",
-    "variations": [
-      "represent",
-      "represents",
-      "representing",
       "represented",
       "representation"
     ],
-    "emoji": "🔤➡️"
+    "emoji": "🖼️🔢"
   },
   "revision": {
     "word": "revision",
@@ -1029,15 +955,6 @@
       "vertically"
     ],
     "emoji": "↕️📄"
-  },
-  "vertically": {
-    "word": "vertically",
-    "definition": "in an up-and-down way, with numbers written one under another",
-    "variations": [
-      "vertical",
-      "vertically"
-    ],
-    "emoji": "📏⬇️"
   },
   "whole number": {
     "word": "whole number",

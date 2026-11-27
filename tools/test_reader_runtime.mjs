@@ -145,6 +145,50 @@ assert(blankOccurrences === 934, `Expected 934 learner blanks, got ${blankOccurr
 assert(ownedBlankOccurrences === 634, `Expected 634 sentence-owned blanks, got ${ownedBlankOccurrences}`);
 assert(standaloneBlankOccurrences === 300, `Expected 300 standalone blanks, got ${standaloneBlankOccurrences}`);
 
+// Screenshot correction gate: the cover and physical page 15 must stay centred,
+// fit the viewport, and keep their navigation and every exercise object visible.
+for (const viewport of [{ width: 1280, height: 1600 }, { width: 390, height: 844 }]) {
+  await page.setViewportSize(viewport);
+  for (const href of ['index.html', 'pg014_sec001.html']) {
+    await page.goto(`http://127.0.0.1:${port}/${href}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#content')).opacity !== '0');
+    const layout = await page.evaluate(() => {
+      const contentRect = document.querySelector('#content').getBoundingClientRect();
+      const fixedNavigation = Array.from(document.querySelectorAll('#nav-container *')).find((element) =>
+        getComputedStyle(element).position === 'fixed');
+      const navigationRect = fixedNavigation?.getBoundingClientRect();
+      const rows = Array.from(document.querySelectorAll(
+        '#content section[data-section-id="pg014_sec001"] > .overflow-hidden > .grid:not(:first-child)'
+      ));
+      return {
+        horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+        sideMargins: [contentRect.left, window.innerWidth - contentRect.right],
+        navigationVisible: Boolean(navigationRect
+          && navigationRect.width > 0
+          && navigationRect.height > 0
+          && navigationRect.bottom <= window.innerHeight + 1),
+        clippedExerciseImages: rows.flatMap((row) => {
+          const cell = row.querySelector(':scope > div:first-of-type');
+          if (!cell) return ['missing exercise cell'];
+          const bounds = cell.getBoundingClientRect();
+          return Array.from(cell.querySelectorAll('img')).filter((image) => {
+            const rect = image.getBoundingClientRect();
+            return rect.left < bounds.left - 1 || rect.right > bounds.right + 1
+              || rect.left < -1 || rect.right > window.innerWidth + 1;
+          }).map((image) => image.src);
+        }),
+      };
+    });
+    assert(!layout.horizontalOverflow, `${href} ${viewport.width}px: horizontal scrolling remains`);
+    assert(Math.abs(layout.sideMargins[0] - layout.sideMargins[1]) <= 2,
+      `${href} ${viewport.width}px: content is not centred ${JSON.stringify(layout.sideMargins)}`);
+    assert(layout.navigationVisible, `${href} ${viewport.width}px: navigation is not visibly reserved`);
+    assert(layout.clippedExerciseImages.length === 0,
+      `${href} ${viewport.width}px: exercise images are clipped ${JSON.stringify(layout.clippedExerciseImages)}`);
+  }
+}
+await page.setViewportSize({ width: 1280, height: 1600 });
+
 assert(Object.keys(videos).length === 134, `Expected all 134 page video mappings, got ${Object.keys(videos).length}`);
 assert(videos['video-1'] === 'page_0.mp4', `Incorrect front-cover video: ${videos['video-1']}`);
 assert(videos['video-134'] === 'page_133.mp4', `Incorrect back-cover video: ${videos['video-134']}`);
@@ -284,6 +328,7 @@ const summary = {
   staticExercises,
   interactiveAnswerControls: 0,
   staticExercisePresentation: 'passed',
+  screenshotLayoutCorrections: 'passed',
   wordByWordHighlight: 'passed',
   blankOccurrences,
   ownedBlankOccurrences,

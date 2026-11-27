@@ -30,7 +30,10 @@ def main() -> None:
             continue
         message = finding.get("message", "")
         match = re.match(r"media: (https?://\S+) \(net::ERR_ABORTED\)$", message)
-        compatibility = bool(re.fullmatch(r"pg\d{3}_sec00[2-9]\.html", finding["file"]))
+        compatibility = bool(re.fullmatch(
+            r"(?:pg\d{3}_sec00[2-9]|qz\d{3})\.html",
+            finding["file"],
+        ))
         exists = False
         if match:
             relative = unquote(urlparse(match.group(1)).path).lstrip("/")

@@ -104,6 +104,7 @@ def main() -> None:
 
     texts = json.loads((LOCALE / "texts.json").read_text(encoding="utf-8-sig"))
     audios = json.loads((LOCALE / "audios.json").read_text(encoding="utf-8-sig"))
+    glossary = json.loads((LOCALE / "glossary.json").read_text(encoding="utf-8-sig"))
     leaked = [key for key, value in texts.items() if "_ans_" in key or "_ans_" in str(value)]
     if leaked:
         fail(f"Hidden answer-key localization remains: {leaked[:10]}")
@@ -113,6 +114,28 @@ def main() -> None:
         audio_file = LOCALE / "audio" / str(mapping).split("?", 1)[0]
         if not audio_file.is_file() or audio_file.stat().st_size < 500:
             fail(f"Missing or empty audio for {identifier}: {audio_file.name}")
+
+    body_text = " ".join(
+        str(value).casefold()
+        for identifier, value in texts.items()
+        if identifier.startswith(("pg", "cover_"))
+    )
+    seen_variations: dict[str, str] = {}
+    unused_glossary = []
+    for key, entry in glossary.items():
+        if not str(entry.get("word", "")).strip() or not str(entry.get("definition", "")).strip():
+            fail(f"Glossary entry lacks a word or definition: {key}")
+        variations = [str(value).strip().casefold() for value in entry.get("variations", []) if str(value).strip()]
+        if not variations or not str(entry.get("emoji", "")).strip():
+            fail(f"Glossary entry lacks matching forms or visual support: {key}")
+        for variation in variations:
+            if variation in seen_variations:
+                fail(f"Glossary variation '{variation}' is duplicated by {seen_variations[variation]} and {key}")
+            seen_variations[variation] = key
+        if not any(re.search(rf"(?<!\\w){re.escape(variation)}(?!\\w)", body_text) for variation in variations):
+            unused_glossary.append(key)
+    if unused_glossary:
+        fail(f"Glossary entries are unrelated to the book text: {unused_glossary[:10]}")
 
     blank_report = audit_blank_narration(ROOT)
     if blank_report["owner_targets_needing_audio"]:
@@ -164,6 +187,9 @@ def main() -> None:
         "blank_occurrences": blank_report["blank_occurrences"],
         "standalone_blank_targets": blank_report["standalone_blank_occurrences"],
         "page_videos": len(videos),
+        "glossary_entries": len(glossary),
+        "duplicate_glossary_variations": 0,
+        "unrelated_glossary_entries": 0,
         "image_occurrences": images,
         "accepted_structural_container_findings": 0,
         "unexpected_issues": 0,

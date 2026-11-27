@@ -63,3 +63,35 @@
   background: transparent !important;
   box-shadow: none !important;
 }
+
+/* Exercise 5 uses up to nine source oranges in one row. Keep every object
+   visible on narrow screens instead of letting the row's clipping container
+   hide the later objects. The desktop/source-book geometry is unchanged. */
+@media (max-width: 640px) {
+  #content section[data-section-id="pg014_sec001"]
+    > .overflow-hidden
+    > .grid:not(:first-child)
+    > div:first-of-type {
+    gap: 0.125rem !important;
+    padding-right: 0.5rem !important;
+    padding-left: 0.5rem !important;
+  }
+
+  #content section[data-section-id="pg014_sec001"]
+    > .overflow-hidden
+    > .grid:not(:first-child)
+    > div:first-of-type
+    > .flex {
+    gap: 0.125rem !important;
+  }
+
+  #content section[data-section-id="pg014_sec001"]
+    > .overflow-hidden
+    > .grid:not(:first-child)
+    > div:first-of-type img {
+    flex: 0 1 auto;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 1.5rem !important;
+  }
+}
