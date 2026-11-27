@@ -273,6 +273,15 @@ const mobileDock = await page.evaluate(() => {
   return {
     controls,
     horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+    accessibilityGridIcon: (() => {
+      const button = document.querySelector('button[data-dock-trigger][aria-label="Accessibility menu"]');
+      const icon = button?.querySelector(':scope > svg');
+      const pseudo = button ? getComputedStyle(button, '::before') : null;
+      const width = Number.parseFloat(pseudo?.width || '0');
+      const height = Number.parseFloat(pseudo?.height || '0');
+      return Boolean(button && icon && getComputedStyle(icon).display === 'none'
+        && pseudo?.content !== 'none' && width >= 19 && width <= 20 && height >= 19 && height <= 20);
+    })(),
     hiddenDirectTools: ['Glossary', 'Sign language', 'Language'].every((name) => {
       const button = document.querySelector(`button[data-dock-trigger][aria-label="${name}"]`);
       return button && getComputedStyle(button).display === 'none';
@@ -282,6 +291,7 @@ const mobileDock = await page.evaluate(() => {
   };
 });
 assert(!mobileDock.horizontalOverflow, 'The repaired mobile dock causes horizontal page overflow');
+assert(mobileDock.accessibilityGridIcon, 'The mobile Accessibility trigger does not use the reference four-square icon');
 for (const [name, rect] of Object.entries(mobileDock.controls)) {
   assert(rect?.visible && rect.left >= 0 && rect.right <= 390 && rect.width >= 44,
     `${name} is not fully visible in the 390-pixel mobile dock: ${JSON.stringify(rect)}`);
@@ -292,6 +302,35 @@ const mobileAccessibilityTrigger = page.locator('button[data-dock-trigger][aria-
 await mobileAccessibilityTrigger.click();
 const mobileAccessibilityDialog = page.getByRole('dialog', { name: 'Accessibility menu', exact: true });
 await mobileAccessibilityDialog.waitFor();
+const mobileAccessibilitySheet = await mobileAccessibilityDialog.evaluate((dialog) => {
+  const rect = dialog.getBoundingClientRect();
+  const grid = dialog.querySelector('.adt-mobile-tool-grid');
+  const gridRect = grid?.getBoundingClientRect();
+  const settings = dialog.querySelector('[data-adt-mobile-tool="settings"]');
+  const settingsRect = settings?.getBoundingClientRect();
+  return {
+    ariaModal: dialog.getAttribute('aria-modal'),
+    rect: { left: rect.left, right: rect.right, bottom: rect.bottom, height: rect.height },
+    topBorderRadius: getComputedStyle(dialog).borderTopLeftRadius,
+    handleVisible: Boolean(dialog.querySelector('.adt-mobile-sheet-handle')?.getBoundingClientRect().width),
+    gridColumns: grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0,
+    buttonsHaveIcons: Array.from(dialog.querySelectorAll('[data-adt-mobile-tool]'))
+      .every((button) => Boolean(button.querySelector('i[aria-hidden="true"]'))),
+    settingsCentered: Boolean(gridRect && settingsRect
+      && settingsRect.width < gridRect.width * 0.6
+      && Math.abs((settingsRect.left + settingsRect.right) / 2 - (gridRect.left + gridRect.right) / 2) < 2),
+  };
+});
+assert(mobileAccessibilitySheet.ariaModal === 'true', 'The mobile Accessibility sheet is not exposed as a modal dialog');
+assert(mobileAccessibilitySheet.rect.left <= 1 && mobileAccessibilitySheet.rect.right >= 389
+  && Math.abs(mobileAccessibilitySheet.rect.bottom - 844) <= 1,
+`The mobile Accessibility sheet is not full-width and bottom-aligned: ${JSON.stringify(mobileAccessibilitySheet.rect)}`);
+assert(mobileAccessibilitySheet.rect.height >= 180 && mobileAccessibilitySheet.topBorderRadius !== '0px',
+  'The mobile Accessibility sheet does not have the expected raised bottom-sheet geometry');
+assert(mobileAccessibilitySheet.handleVisible && mobileAccessibilitySheet.gridColumns === 2,
+  'The mobile Accessibility sheet is missing its handle or two-column grid');
+assert(mobileAccessibilitySheet.buttonsHaveIcons && mobileAccessibilitySheet.settingsCentered,
+  'The mobile Accessibility sheet icons or centred Settings row do not match the reference layout');
 for (const name of ['Glossary', 'Text to speech', 'Sign language', 'Language', 'Settings']) {
   assert(await mobileAccessibilityDialog.getByRole('button', { name, exact: true }).count() === 1,
     `The mobile Accessibility menu is missing ${name}`);
